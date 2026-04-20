@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetGuard SOC — Network Monitoring Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F7FA;
+  --sidebar:#FFFFFF;
+  --card:#FFFFFF;
+  --primary:#0F4C81;
+  --secondary:#1976D2;
+  --accent:#00ACC1;
+  --text:#1E293B;
+  --muted:#64748B;
+  --border:#E2E8F0;
+  --success:#16A34A;
+  --warning:#F59E0B;
+  --danger:#DC2626;
+  --primary-light:rgba(15,76,129,0.08);
+  --secondary-light:rgba(25,118,210,0.1);
+  --accent-light:rgba(0,172,193,0.1);
+  --success-light:rgba(22,163,74,0.1);
+  --warning-light:rgba(245,158,11,0.1);
+  --danger-light:rgba(220,38,38,0.1);
+  font-family:'DM Sans',sans-serif;
+}
+html,body,#root{height:100%;background:var(--bg);color:var(--text);overflow:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── SHELL ── */
+.shell{display:flex;height:100vh;width:100vw;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:240px;flex-shrink:0;
+  background:var(--sidebar);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  box-shadow:2px 0 8px rgba(15,76,129,0.06);
+}
+.sb-brand{
+  display:flex;align-items:center;gap:10px;
+  padding:20px 20px 16px;
+  border-bottom:1px solid var(--border);
+}
+.sb-logo{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;box-shadow:0 2px 8px rgba(15,76,129,0.3);
+}
+.sb-wordmark{display:flex;flex-direction:column}
+.sb-name{font-size:15px;font-weight:700;color:var(--primary);letter-spacing:0.5px}
+.sb-sub{font-size:9px;color:var(--muted);letter-spacing:1.5px;font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+.sb-nav{flex:1;padding:12px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.sb-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;padding:10px 10px 4px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:8px;cursor:pointer;
+  transition:all 0.15s;font-size:13px;font-weight:500;
+  color:var(--muted);position:relative;
+}
+.nav-item:hover{background:var(--primary-light);color:var(--primary)}
+.nav-item.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:var(--primary);border-radius:0 2px 2px 0;
+}
+.nav-icon{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.nav-item.active .nav-icon,.nav-item:hover .nav-icon{opacity:1}
+.nav-badge{
+  margin-left:auto;font-size:9px;font-weight:700;
+  padding:2px 7px;border-radius:10px;
+  background:var(--danger);color:#fff;
+  font-family:'JetBrains Mono',monospace;
+}
+.nav-badge.warn{background:var(--warning)}
+.nav-badge.ok{background:var(--success)}
+
+.sb-footer{
+  padding:12px 16px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+}
+.sb-user-avatar{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:12px;font-weight:600;color:var(--text)}
+.sb-user-role{font-size:10px;color:var(--muted)}
+
+/* ── MAIN CONTENT ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ── TOPBAR ── */
+.topbar{
+  height:56px;background:var(--sidebar);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+  padding:0 20px;flex-shrink:0;
+  box-shadow:0 1px 4px rgba(15,76,129,0.05);
+}
+.tb-page-title{font-size:16px;font-weight:700;color:var(--text);flex:1}
+.tb-page-sub{font-size:11px;color:var(--muted);font-weight:400;margin-top:1px}
+
+.tb-search{
+  position:relative;display:flex;align-items:center;
+}
+.tb-search input{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:7px 12px 7px 32px;
+  font-size:12px;color:var(--text);outline:none;width:200px;
+  font-family:'DM Sans',sans-serif;transition:border-color 0.15s;
+}
+.tb-search input:focus{border-color:var(--secondary)}
+.tb-search-icon{position:absolute;left:10px;color:var(--muted);pointer-events:none}
+
+.tb-notif{
+  position:relative;width:36px;height:36px;border-radius:8px;
+  background:var(--bg);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.15s;
+}
+.tb-notif:hover{background:var(--primary-light);border-color:var(--secondary)}
+.tb-notif-dot{
+  position:absolute;top:6px;right:6px;width:8px;height:8px;
+  border-radius:50%;background:var(--danger);
+  border:2px solid var(--sidebar);
+}
+
+.tb-time{
+  display:flex;flex-direction:column;align-items:flex-end;
+  font-family:'JetBrains Mono',monospace;
+}
+.tb-clock{font-size:13px;font-weight:600;color:var(--primary)}
+.tb-date-str{font-size:9px;color:var(--muted);letter-spacing:0.5px}
+
+.tb-status-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;
+  background:var(--success-light);border:1px solid rgba(22,163,74,0.25);
+  font-size:10px;font-weight:600;color:var(--success);
+  font-family:'JetBrains Mono',monospace;
+}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(22,163,74,0.4)}50%{opacity:.7;box-shadow:0 0 0 4px transparent}}
+
+/* ── PAGE CONTENT ── */
+.page-content{flex:1;overflow-y:auto;padding:20px}
+
+/* ── CARDS ── */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:20px;
+  box-shadow:0 1px 3px rgba(15,76,129,0.06);
+  transition:box-shadow 0.15s;
+}
+.card:hover{box-shadow:0 4px 12px rgba(15,76,129,0.1)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;color:var(--text)}
+.card-subtitle{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── STAT CARDS ── */
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:18px 20px;
+  box-shadow:0 1px 3px rgba(15,76,129,0.06);
+  display:flex;align-items:flex-start;gap:14px;
+  transition:all 0.15s;cursor:default;
+  position:relative;overflow:hidden;
+}
+.stat-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+}
+.stat-card.blue::after{background:linear-gradient(90deg,var(--primary),var(--secondary))}
+.stat-card.teal::after{background:linear-gradient(90deg,var(--accent),#00BCD4)}
+.stat-card.red::after{background:linear-gradient(90deg,var(--danger),#EF5350)}
+.stat-card.warn::after{background:linear-gradient(90deg,var(--warning),#FFB300)}
+.stat-card.green::after{background:linear-gradient(90deg,var(--success),#4CAF50)}
+.stat-card:hover{box-shadow:0 4px 16px rgba(15,76,129,0.12);transform:translateY(-1px)}
+
+.stat-icon{
+  width:44px;height:44px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.stat-icon.blue{background:var(--primary-light)}
+.stat-icon.teal{background:var(--accent-light)}
+.stat-icon.red{background:var(--danger-light)}
+.stat-icon.warn{background:var(--warning-light)}
+.stat-icon.green{background:var(--success-light)}
+
+.stat-body{flex:1}
+.stat-label{font-size:11px;color:var(--muted);font-weight:500;margin-bottom:4px}
+.stat-value{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1}
+.stat-value.blue{color:var(--primary)}
+.stat-value.teal{color:var(--accent)}
+.stat-value.red{color:var(--danger)}
+.stat-value.warn{color:var(--warning)}
+.stat-value.green{color:var(--success)}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* ── BADGES ── */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;font-weight:600;padding:3px 9px;border-radius:6px;
+  font-family:'JetBrains Mono',monospace;letter-spacing:0.3px;
+  white-space:nowrap;
+}
+.badge.online{background:var(--success-light);color:var(--success);border:1px solid rgba(22,163,74,0.2)}
+.badge.offline{background:rgba(100,116,139,0.1);color:var(--muted);border:1px solid var(--border)}
+.badge.threat{background:var(--danger-light);color:var(--danger);border:1px solid rgba(220,38,38,0.2)}
+.badge.quarantined{background:var(--danger-light);color:var(--danger);border:1px solid rgba(220,38,38,0.25)}
+.badge.warn{background:var(--warning-light);color:var(--warning);border:1px solid rgba(245,158,11,0.2)}
+.badge.info{background:var(--secondary-light);color:var(--secondary);border:1px solid rgba(25,118,210,0.2)}
+.badge.vlan10{background:var(--primary-light);color:var(--primary);border:1px solid rgba(15,76,129,0.15)}
+.badge.vlan20{background:var(--accent-light);color:var(--accent);border:1px solid rgba(0,172,193,0.2)}
+.badge.vlan30{background:var(--warning-light);color:var(--warning);border:1px solid rgba(245,158,11,0.2)}
+.badge.allow{background:var(--success-light);color:var(--success);border:1px solid rgba(22,163,74,0.2)}
+.badge.deny{background:var(--danger-light);color:var(--danger);border:1px solid rgba(220,38,38,0.2)}
+.badge.drop{background:rgba(220,38,38,0.15);color:var(--danger);border:1px solid rgba(220,38,38,0.3)}
+.badge.http{background:var(--warning-light);color:var(--warning);border:1px solid rgba(245,158,11,0.2)}
+.badge.running{background:var(--success-light);color:var(--success);border:1px solid rgba(22,163,74,0.2)}
+.badge.stopped{background:rgba(100,116,139,0.1);color:var(--muted);border:1px solid var(--border)}
+.badge.saved{background:var(--secondary-light);color:var(--secondary);border:1px solid rgba(25,118,210,0.2)}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:8px;border:none;
+  font-size:12px;font-weight:600;cursor:pointer;
+  transition:all 0.15s;font-family:'DM Sans',sans-serif;
+}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--secondary)}
+.btn-secondary{background:var(--bg);border:1px solid var(--border);color:var(--text)}
+.btn-secondary:hover{background:var(--primary-light);border-color:var(--secondary);color:var(--primary)}
+.btn-danger{background:var(--danger-light);border:1px solid rgba(220,38,38,0.2);color:var(--danger)}
+.btn-danger:hover{background:var(--danger);color:#fff}
+.btn-success{background:var(--success-light);border:1px solid rgba(22,163,74,0.2);color:var(--success)}
+.btn-success:hover{background:var(--success);color:#fff}
+.btn-warn{background:var(--warning-light);border:1px solid rgba(245,158,11,0.2);color:var(--warning)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* ── ALERT BARS ── */
+.alert-bar{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 14px;border-radius:8px;border:1px solid;
+  margin-bottom:8px;
+  animation:slideIn 0.2s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.alert-bar.crit{background:var(--danger-light);border-color:rgba(220,38,38,0.2)}
+.alert-bar.warn{background:var(--warning-light);border-color:rgba(245,158,11,0.2)}
+.alert-bar.ok{background:var(--success-light);border-color:rgba(22,163,74,0.2)}
+.alert-bar.info{background:var(--secondary-light);border-color:rgba(25,118,210,0.2)}
+
+/* ── DEVICE CARD ── */
+.device-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:16px;
+  transition:all 0.15s;cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.device-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--border);border-radius:3px 0 0 3px;
+  transition:background 0.15s;
+}
+.device-card:hover{box-shadow:0 4px 16px rgba(15,76,129,0.1)}
+.device-card:hover::before{background:var(--secondary)}
+.device-card.selected{border-color:var(--secondary);box-shadow:0 0 0 2px rgba(25,118,210,0.1)}
+.device-card.selected::before{background:var(--primary)}
+.device-card.threat-card::before{background:var(--warning)}
+.device-card.threat-card{border-color:rgba(245,158,11,0.3)}
+.device-card.quarantined-card::before{background:var(--danger)}
+.device-card.quarantined-card{border-color:rgba(220,38,38,0.3);background:rgba(220,38,38,0.02)}
+.device-card.offline-card{opacity:0.5}
+
+.dc-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dc-icon-wrap{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-size:18px;
+}
+.dc-info{flex:1;min-width:0}
+.dc-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-ip{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+.trust-bar-wrap{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin:8px 0}
+.trust-bar{height:6px;border-radius:3px;transition:width 0.5s ease}
+
+.dc-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+
+/* ── TABLE ── */
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{
+  font-size:10px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--muted);font-weight:600;padding:8px 12px;
+  text-align:left;border-bottom:2px solid var(--border);
+  background:var(--bg);
+}
+.data-table td{
+  padding:10px 12px;font-size:12px;color:var(--text);
+  border-bottom:1px solid var(--border);vertical-align:middle;
+}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr{transition:background 0.1s}
+.data-table tbody tr:hover{background:var(--bg)}
+
+/* ── LOG ENTRY ── */
+.log-entry{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:6px 10px;border-radius:6px;font-size:11px;
+  transition:background 0.1s;
+  border-bottom:1px solid var(--border);
+}
+.log-entry:hover{background:var(--bg)}
+.log-entry:last-child{border-bottom:none}
+.le-ts{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:10px;flex-shrink:0;min-width:60px}
+.le-lv{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;flex-shrink:0;min-width:38px;text-align:center}
+.le-lv.crit{background:var(--danger-light);color:var(--danger)}
+.le-lv.warn{background:var(--warning-light);color:var(--warning)}
+.le-lv.ok{background:var(--success-light);color:var(--success)}
+.le-lv.info{background:var(--secondary-light);color:var(--secondary)}
+.le-lv.dim{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.le-msg{flex:1;color:var(--text);line-height:1.4}
+
+/* ── ATTACK BUTTONS ── */
+.atk-btn{
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding:12px 14px;border-radius:10px;border:1px solid;
+  cursor:pointer;transition:all 0.15s;background:var(--card);
+  text-align:left;width:100%;
+}
+.atk-btn.red{border-color:rgba(220,38,38,0.2);color:var(--danger)}
+.atk-btn.red:hover{background:var(--danger);color:#fff;border-color:var(--danger);box-shadow:0 4px 12px rgba(220,38,38,0.3)}
+.atk-btn.warn{border-color:rgba(245,158,11,0.2);color:var(--warning)}
+.atk-btn.warn:hover{background:var(--warning);color:#fff;border-color:var(--warning);box-shadow:0 4px 12px rgba(245,158,11,0.3)}
+.atk-btn.blue{border-color:rgba(25,118,210,0.2);color:var(--secondary)}
+.atk-btn.blue:hover{background:var(--secondary);color:#fff;border-color:var(--secondary)}
+.atk-btn.green{border-color:rgba(22,163,74,0.2);color:var(--success)}
+.atk-btn.green:hover{background:var(--success);color:#fff;border-color:var(--success)}
+.atk-btn.gray{border-color:var(--border);color:var(--muted)}
+.atk-btn.gray:hover{background:var(--muted);color:#fff}
+.atk-label{font-size:12px;font-weight:600;margin-bottom:2px}
+.atk-sub{font-size:10px;opacity:0.65;font-family:'JetBrains Mono',monospace}
+
+/* ── TOPOLOGY SVG PANEL ── */
+.topo-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(15,76,129,0.06)}
+
+/* ── VM ROW ── */
+.vm-row{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+  margin-bottom:6px;cursor:pointer;transition:all 0.15s;background:var(--card);
+}
+.vm-row:hover{border-color:var(--secondary);background:var(--primary-light)}
+.vm-row.selected{border-color:var(--primary);background:var(--primary-light)}
+.vm-state-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.vm-state-dot.running{background:var(--success);box-shadow:0 0 6px rgba(22,163,74,0.5)}
+.vm-state-dot.stopped{background:var(--muted)}
+.vm-state-dot.saved{background:var(--secondary)}
+.vm-name{flex:1;font-size:12px;font-weight:500}
+
+/* ── SETTINGS ── */
+.settings-section{margin-bottom:24px}
+.settings-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(226,232,240,0.5)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:13px;font-weight:500}
+.settings-desc{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── TOGGLE ── */
+.toggle{width:40px;height:22px;border-radius:11px;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0}
+.toggle.on{background:var(--primary)}
+.toggle.off{background:var(--border)}
+.toggle-knob{position:absolute;top:2px;width:18px;height:18px;border-radius:9px;background:#fff;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.toggle.on .toggle-knob{left:20px}
+.toggle.off .toggle-knob{left:2px}
+
+/* ── INPUT ── */
+.inp{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:12px;color:var(--text);outline:none;
+  font-family:'DM Sans',sans-serif;transition:border-color 0.15s;width:100%;
+}
+.inp:focus{border-color:var(--secondary)}
+.inp::placeholder{color:var(--muted)}
+
+/* ── SEARCH ── */
+.search-box{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:8px 12px;margin-bottom:14px;
+}
+.search-box input{
+  flex:1;background:none;border:none;outline:none;
+  font-size:12px;color:var(--text);font-family:'DM Sans',sans-serif;
+}
+.search-box input::placeholder{color:var(--muted)}
+
+/* ── GRID HELPERS ── */
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col-2-3{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+.col-3-2{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.flex-row{display:flex;gap:14px}
+.flex-1{flex:1}
+
+/* ── TOAST ── */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{
+  padding:10px 16px;border-radius:8px;font-size:12px;font-weight:500;
+  box-shadow:0 4px 16px rgba(0,0,0,0.12);max-width:280px;
+  animation:toastIn 0.25s ease;
+}
+.toast.ok{background:var(--success);color:#fff}
+.toast.err{background:var(--danger);color:#fff}
+.toast.info{background:var(--primary);color:#fff}
+.toast.warn{background:var(--warning);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* ── SECTION HEADER ── */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-hdr h2{font-size:16px;font-weight:700}
+.section-hdr p{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── FIREWALL TABLE ── */
+.fw-table{width:100%;border-collapse:collapse}
+.fw-table th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;padding:10px 14px;text-align:left;background:var(--bg);border-bottom:2px solid var(--border)}
+.fw-table td{padding:11px 14px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.fw-table tr:last-child td{border-bottom:none}
+.fw-table tbody tr:hover{background:var(--bg)}
+
+/* ── RECHARTS OVERRIDES ── */
+.recharts-cartesian-grid line{stroke:var(--border)}
+.recharts-text{fill:var(--muted)!important;font-size:11px!important;font-family:'DM Sans',sans-serif!important}
+.recharts-tooltip-wrapper{border-radius:8px!important;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── PURE SVG AREA CHART (replaces Recharts AreaChart) ──────────────────────
+function SvgAreaChart({ data, height = 160 }) {
+  const W = 500, H = height, PL = 32, PR = 8, PT = 8, PB = 24;
+  const cw = W - PL - PR, ch = H - PT - PB;
+  const maxVal = Math.max(...data.map(d => Math.max(d.threats, d.alerts)), 1);
+  const px = (i) => PL + (i / (data.length - 1)) * cw;
+  const py = (v) => PT + ch - (v / maxVal) * ch;
+  const area = (key) => {
+    const pts = data.map((d, i) => `${px(i)},${py(d[key])}`).join(' ');
+    const last = data.length - 1;
+    return `${PL},${PT + ch} ` + data.map((d, i) => `${px(i)},${py(d[key])}`).join(' ') + ` ${px(last)},${PT + ch}`;
+  };
+  const line = (key) => data.map((d, i) => `${i === 0 ? 'M' : 'L'}${px(i)},${py(d[key])}`).join(' ');
+  const ticks = [0, Math.round(maxVal / 2), maxVal];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height, display: 'block' }}>
+      <defs>
+        <linearGradient id="ga1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#DC2626" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#DC2626" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="ga2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* Grid lines */}
+      {ticks.map(v => (
+        <line key={v} x1={PL} y1={py(v)} x2={W - PR} y2={py(v)} stroke="#E2E8F0" strokeDasharray="3 3" />
+      ))}
+      {/* Y axis labels */}
+      {ticks.map(v => (
+        <text key={v} x={PL - 4} y={py(v) + 4} textAnchor="end" fontSize="9" fill="#94A3B8">{v}</text>
+      ))}
+      {/* X axis labels */}
+      {data.filter((_, i) => i % 3 === 0).map((d, _, arr) => {
+        const i = data.indexOf(d);
+        return <text key={i} x={px(i)} y={H - 6} textAnchor="middle" fontSize="9" fill="#94A3B8">{d.t}</text>;
+      })}
+      {/* Areas */}
+      <polygon points={area('threats')} fill="url(#ga1)" />
+      <polygon points={area('alerts')} fill="url(#ga2)" />
+      {/* Lines */}
+      <path d={line('threats')} fill="none" stroke="#DC2626" strokeWidth="2" strokeLinejoin="round" />
+      <path d={line('alerts')} fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinejoin="round" />
+      {/* Legend */}
+      <rect x={PL} y={H - 10} width={8} height={4} rx="2" fill="#DC2626" />
+      <text x={PL + 11} y={H - 6} fontSize="9" fill="#64748B">Threats</text>
+      <rect x={PL + 60} y={H - 10} width={8} height={4} rx="2" fill="#F59E0B" />
+      <text x={PL + 71} y={H - 6} fontSize="9" fill="#64748B">Alerts</text>
+    </svg>
+  );
+}
+
+// ─── PURE SVG DONUT CHART (replaces Recharts PieChart) ──────────────────────
+function SvgDonutChart({ data, size = 140 }) {
+  const cx = size / 2, cy = size / 2, R = size * 0.45, r = size * 0.27;
+  const total = data.reduce((s, d) => s + d.value, 0) || 1;
+  let angle = -Math.PI / 2;
+  const slices = data.map(d => {
+    const sweep = (d.value / total) * 2 * Math.PI;
+    const a1 = angle, a2 = angle + sweep;
+    angle = a2;
+    const gap = 0.04;
+    const x1 = cx + R * Math.cos(a1 + gap), y1 = cy + R * Math.sin(a1 + gap);
+    const x2 = cx + R * Math.cos(a2 - gap), y2 = cy + R * Math.sin(a2 - gap);
+    const x3 = cx + r * Math.cos(a2 - gap), y3 = cy + r * Math.sin(a2 - gap);
+    const x4 = cx + r * Math.cos(a1 + gap), y4 = cy + r * Math.sin(a1 + gap);
+    const lg = sweep > Math.PI ? 1 : 0;
+    const path = `M${x1},${y1} A${R},${R} 0 ${lg} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${lg} 0 ${x4},${y4} Z`;
+    return { path, color: d.color };
+  });
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size, flexShrink: 0 }}>
+      {slices.map((s, i) => <path key={i} d={s.path} fill={s.color} />)}
+      <text x={cx} y={cy + 4} textAnchor="middle" fontSize="13" fontWeight="700" fill="#1E293B">{total}</text>
+    </svg>
+  );
+}
+
+// ─── ICONS (inline SVG) ─────────────────────────────────────────────────────
+const Icon = ({ name, size = 16, color = 'currentColor', className = '' }) => {
+  const icons = {
+    dashboard: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>,
+    devices: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>,
+    threats: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+    topology: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v2M8.5 16L12 9M15.5 16L12 9"/></svg>,
+    firewall: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+    logs: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+    virtualbox: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 8l3 3-3 3"/><line x1="13" y1="11" x2="17" y2="11"/></svg>,
+    settings: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>,
+    search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    bell: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>,
+    shield: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+    wifi: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0L12 21z"/></svg>,
+    lock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>,
+    server: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>,
+    play: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+    stop: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>,
+    camera: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>,
+    refresh: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>,
+    filter: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>,
+    x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+    plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    activity: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+    monitor: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>,
+    cpu: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>,
+    zap: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+    eye: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+    globe: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>,
+    link: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
+  };
+  return icons[name] || null;
+};
+
+// ─── DEVICE ICONS ──────────────────────────────────────────────────────────
+const DeviceIcon = ({ type, color, size = 36 }) => {
+  const colors = { ubuntu: '#1976D2', laptop: '#1976D2', pi: '#00ACC1', tv: '#00ACC1', kali: '#F59E0B', iot: '#00ACC1', vm: '#7C3AED' };
+  const c = color || colors[type] || '#1976D2';
+  const bg = c + '18';
+  const iconMap = {
+    ubuntu: '🐧', laptop: '💻', pi: '🍓', tv: '📺', kali: '⚡', iot: '📡', vm: '🖥️'
+  };
+  return (
+    <div style={{ width: size, height: size, background: bg, border: `1.5px solid ${c}30`, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.45, flexShrink: 0 }}>
+      {iconMap[type] || '📡'}
+    </div>
+  );
+};
+
+// ─── INITIAL STATE ──────────────────────────────────────────────────────────
+const initialDevices = [
+  { ip: '192.168.10.1',  name: 'Ubuntu Controller', mac: 'AA:BB:CC:01', vlan: 10, vname: 'Trusted', score: 100, status: 'connected',    alert: false, icon: 'ubuntu', initial: 100, access: 'Full — any zone',                vmName: null },
+  { ip: '192.168.10.10', name: 'Laptop',             mac: 'AA:BB:CC:02', vlan: 10, vname: 'Trusted', score: 100, status: 'connected',    alert: false, icon: 'laptop', initial: 100, access: 'Full — any zone',                vmName: null },
+  { ip: '192.168.20.10', name: 'Raspberry Pi',       mac: 'AA:BB:CC:03', vlan: 20, vname: 'IoT',     score: 70,  status: 'connected',    alert: false, icon: 'pi',     initial: 70,  access: 'Internet only',                   vmName: null },
+  { ip: '192.168.20.20', name: 'Smart TV',           mac: 'AA:BB:CC:04', vlan: 20, vname: 'IoT',     score: 70,  status: 'connected',    alert: false, icon: 'tv',     initial: 70,  access: 'Internet only',                   vmName: null },
+  { ip: '192.168.30.10', name: 'Kali Linux',         mac: 'AA:BB:CC:05', vlan: 30, vname: 'Guest',   score: 40,  status: 'connected',    alert: false, icon: 'kali',   initial: 40,  access: 'Internet only (monitored)',       vmName: 'Kali Linux' },
+];
+
+const VLAN_COLORS = { 10: '#0F4C81', 20: '#00ACC1', 30: '#F59E0B', 0: '#DC2626' };
+const VLAN_NAMES  = { 10: 'TRUSTED', 20: 'IOT', 30: 'GUEST' };
+
+function ts() { return new Date().toLocaleTimeString('en-GB', { hour12: false }); }
+
+// ─── MAIN APP ───────────────────────────────────────────────────────────────
+function App() {
+  const [page, setPage] = useState('dashboard');
+  const [devices, setDevices] = useState(initialDevices);
+  const [logs, setLogs] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [threats, setThreats] = useState(0);
+  const [alertCt, setAlertCt] = useState(0);
+  const [startTime] = useState(Date.now());
+  const [vboxVMs, setVboxVMs] = useState([]);
+  const [vboxConnected, setVboxConnected] = useState(false);
+  const [vboxUrl, setVboxUrl] = useState('');
+  const [selectedVM, setSelectedVM] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const [clockStr, setClockStr] = useState('');
+  const [dateStr, setDateStr] = useState('');
+  const [uptime, setUptime] = useState('00:00');
+  const [threatTrend, setThreatTrend] = useState(
+    Array.from({ length: 12 }, (_, i) => ({ t: `${i * 5}m`, threats: 0, alerts: 0 }))
+  );
+  const logsRef = useRef([]);
+
+  // Boot logs
+  useEffect(() => {
+    const bootLogs = [
+      { level: 'ok',   msg: 'NetGuard Enterprise SOC v2.0 — started' },
+      { level: 'ok',   msg: 'IDS packet sniffer active on: trusted · iot · guest' },
+      { level: 'ok',   msg: 'iptables FORWARD DROP default — 6 ACL rules applied' },
+      { level: 'ok',   msg: 'dnsmasq DHCP active — VLAN 10/20/30 serving addresses' },
+      { level: 'info', msg: 'Flask API listening at http://192.168.10.1:5000' },
+      { level: 'info', msg: 'ARP discovery complete — 5 devices found across 3 VLANs' },
+      { level: 'info', msg: 'Trust scoring initialised — recovery rate +2/5s per device' },
+      { level: 'dim',  msg: 'VirtualBox integration ready — enter API URL to connect' },
+    ];
+    logsRef.current = bootLogs.map(l => ({ ts: ts(), ...l }));
+    setLogs([...logsRef.current]);
+  }, []);
+
+  // Clock
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setClockStr(now.toLocaleTimeString('en-GB', { hour12: false }));
+      setDateStr(now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }));
+      setUptime(() => {
+        const s = Math.floor((Date.now() - startTime) / 1000);
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [startTime]);
+
+  // Trust recovery
+  useEffect(() => {
+    const id = setInterval(() => {
+      setDevices(prev => prev.map(d =>
+        d.status === 'connected' && !d.alert && d.score < 100
+          ? { ...d, score: Math.min(100, d.score + 0.5) }
+          : d
+      ));
+    }, 3000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Helpers
+  const addLog = useCallback((level, msg) => {
+    const entry = { ts: ts(), level, msg };
+    logsRef.current = [entry, ...logsRef.current].slice(0, 200);
+    setLogs([...logsRef.current]);
+  }, []);
+
+  const pushAlert = useCallback((type, title, sub) => {
+    const id = 'a' + Date.now();
+    setAlerts(prev => [{ id, type, title, sub, time: ts() }, ...prev].slice(0, 5));
+    setAlertCt(c => c + 1);
+  }, []);
+
+  const showToast = useCallback((msg, type = 'info') => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, msg, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500);
+  }, []);
+
+  // Threat trend update
+  const bumpTrend = useCallback(() => {
+    setThreatTrend(prev => {
+      const next = [...prev.slice(1), { t: ts().slice(3), threats: Math.floor(Math.random() * 4) + 1, alerts: Math.floor(Math.random() * 3) + 1 }];
+      return next;
+    });
+  }, []);
+
+  // Device actions
+  const isolateDevice = useCallback((ip) => {
+    setDevices(prev => prev.map(d => d.ip === ip ? { ...d, status: 'quarantined', alert: true, score: 0 } : d));
+    setThreats(t => t + 1);
+    const d = devices.find(x => x.ip === ip);
+    addLog('crit', `MANUAL ISOLATE: ${d?.name} (${ip}) — iptables DROP`);
+    pushAlert('crit', `Isolated: ${d?.name}`, `${ip} — admin override — iptables DROP`);
+    showToast(`Device isolated: ${d?.name}`, 'err');
+  }, [devices, addLog, pushAlert, showToast]);
+
+  const releaseDevice = useCallback((ip) => {
+    setDevices(prev => prev.map(d => d.ip === ip ? { ...d, status: 'connected', alert: false, score: 30 } : d));
+    const d = devices.find(x => x.ip === ip);
+    addLog('ok', `RELEASED: ${d?.name} (${ip}) — trust reset 30/100`);
+    pushAlert('ok', `Released: ${d?.name}`, `${ip} — trust reset to 30/100`);
+    showToast(`Device released: ${d?.name}`, 'ok');
+  }, [devices, addLog, pushAlert, showToast]);
+
+  const reconnDevice = useCallback((ip) => {
+    setDevices(prev => prev.map(d => d.ip === ip ? { ...d, status: 'connected' } : d));
+    const d = devices.find(x => x.ip === ip);
+    addLog('ok', `RECONNECTED: ${d?.name} (${ip})`);
+    showToast(`Reconnected: ${d?.name}`, 'ok');
+  }, [devices, addLog, showToast]);
+
+  // Attack sim
+  const simAttack = useCallback((type) => {
+    const kali = devices.find(d => d.name === 'Kali Linux');
+    if (!kali) return;
+    const map = {
+      portscan: [40, `Port scan: ${kali.ip}→192.168.20.0/24 — 45 unique ports/5s`, 'nmap -sS cross-VLAN scan'],
+      synflood: [35, `SYN flood: ${kali.ip}→192.168.20.10 — 72 SYNs/5s`, 'hping3 SYN flood threshold'],
+      arp:      [60, `ARP spoof: ${kali.ip} claiming 192.168.20.1 MAC`, 'arpspoof — MAC changed for known IP'],
+      lateral:  [12, `Lateral: VLAN30→VLAN10 SYN ${kali.ip}:4444→192.168.10.1`, 'Cross-VLAN SYN VLAN30→VLAN10'],
+    };
+    const [amt, logMsg, reason] = map[type];
+    addLog('warn', `IDS ALERT: ${logMsg}`);
+    setThreats(t => t + 1);
+    bumpTrend();
+    setDevices(prev => prev.map(d => {
+      if (d.ip !== kali.ip) return d;
+      const newScore = Math.max(0, d.score - amt);
+      const willQ = newScore === 0 && d.status !== 'quarantined';
+      if (willQ) {
+        pushAlert('crit', `Auto-quarantine: ${d.name}`, `${d.ip} — trust=0 — iptables DROP active`);
+        addLog('crit', `QUARANTINE: ${d.name} (${d.ip}) — iptables DROP inserted automatically`);
+        showToast(`${d.name} quarantined!`, 'err');
+      } else {
+        pushAlert('warn', `Trust penalty: ${d.name}`, `${d.ip}: ${Math.round(d.score)}→${newScore}/100 — ${reason}`);
+        showToast(`Attack simulated: ${type}`, 'warn');
+      }
+      return { ...d, score: newScore, status: willQ ? 'quarantined' : d.status, alert: true };
+    }));
+  }, [devices, addLog, pushAlert, showToast, bumpTrend]);
+
+  const simCtrl = useCallback((type) => {
+    if (type === 'connect') {
+      const n = devices.length + 1;
+      const d = { ip: `192.168.20.${10 + n}`, name: `IoT Device ${n}`, mac: `AA:BB:DD:0${n}`, vlan: 20, vname: 'IoT', score: 70, status: 'connected', alert: false, icon: 'iot', initial: 70, access: 'Internet only', vmName: null };
+      setDevices(prev => [...prev, d]);
+      addLog('ok', `Device connected: ${d.name} (${d.ip}) → VLAN 20 IoT`);
+      pushAlert('info', `New device: ${d.name}`, `${d.ip} → VLAN 20 IoT`);
+      showToast(`New device: ${d.name}`, 'ok');
+    } else if (type === 'disconnect') {
+      const c = devices.filter(d => d.status === 'connected' && d.vlan !== 10);
+      if (!c.length) return;
+      const target = c[c.length - 1];
+      setDevices(prev => prev.map(d => d.ip === target.ip ? { ...d, status: 'disconnected' } : d));
+      addLog('dim', `Device offline: ${target.name} (${target.ip})`);
+      showToast(`Device offline: ${target.name}`, 'warn');
+    } else if (type === 'release') {
+      const q = devices.filter(d => d.status === 'quarantined');
+      if (!q.length) { showToast('No quarantined devices', 'warn'); return; }
+      const target = q[0];
+      setDevices(prev => prev.map(d => d.ip === target.ip ? { ...d, status: 'connected', alert: false, score: 30 } : d));
+      addLog('ok', `RELEASED: ${target.name} (${target.ip}) — trust reset 30/100`);
+      pushAlert('ok', `Released: ${target.name}`, `${target.ip} — trust reset to 30/100`);
+      showToast(`Released: ${target.name}`, 'ok');
+    }
+  }, [devices, addLog, pushAlert, showToast]);
+
+  const resetAll = useCallback(() => {
+    setDevices(initialDevices);
+    logsRef.current = [];
+    setLogs([]);
+    setAlerts([]);
+    setThreats(0);
+    setAlertCt(0);
+    addLog('ok', 'System reset — all devices restored to initial state');
+    addLog('ok', 'IDS engine active — monitoring VLAN 10 / 20 / 30');
+    showToast('System reset complete', 'ok');
+  }, [addLog, showToast]);
+
+  // VirtualBox mock
+  const mockConnect = useCallback(() => {
+    if (!vboxUrl) { showToast('Enter VirtualBox API URL', 'err'); return; }
+    showToast('Connecting to VirtualBox...', 'info');
+    setTimeout(() => {
+      const mockVMs = [
+        { id: '1', name: 'Kali Linux', state: 'running', osType: 'Linux' },
+        { id: '2', name: 'Ubuntu-Server', state: 'stopped', osType: 'Linux' },
+        { id: '3', name: 'Windows10-Lab', state: 'saved', osType: 'Windows' },
+      ];
+      setVboxVMs(mockVMs);
+      setVboxConnected(true);
+      addLog('ok', `VirtualBox connected: ${mockVMs.length} VMs discovered`);
+      pushAlert('info', 'VirtualBox Connected', `${mockVMs.length} VM(s) discovered at ${vboxUrl}`);
+      showToast(`VBox connected — ${mockVMs.length} VMs found`, 'ok');
+    }, 1200);
+  }, [vboxUrl, addLog, pushAlert, showToast]);
+
+  const vmAction = useCallback((action) => {
+    if (!selectedVM) { showToast('Select a VM first', 'err'); return; }
+    setVboxVMs(prev => prev.map(vm => {
+      if (vm.name !== selectedVM) return vm;
+      const newState = action === 'start' ? 'running' : action === 'stop' ? 'stopped' : vm.state;
+      addLog('ok', `VBox: ${action} command sent to "${vm.name}" → ${newState}`);
+      showToast(`${action.toUpperCase()} sent to "${vm.name}"`, 'ok');
+      return { ...vm, state: newState };
+    }));
+  }, [selectedVM, addLog, showToast]);
+
+  // Page metadata
+  const pages = [
+    { id: 'dashboard', label: 'Dashboard',        icon: 'dashboard' },
+    { id: 'devices',   label: 'Devices',          icon: 'devices',   badge: devices.filter(d => d.status === 'quarantined').length || null, badgeType: 'danger' },
+    { id: 'threats',   label: 'Threat Monitor',   icon: 'threats',   badge: threats || null, badgeType: 'danger' },
+    { id: 'topology',  label: 'Network Topology', icon: 'topology' },
+    { id: 'firewall',  label: 'Firewall Rules',   icon: 'firewall' },
+    { id: 'logs',      label: 'Event Logs',       icon: 'logs',      badge: logs.filter(l => l.level === 'crit').length || null, badgeType: 'warn' },
+    { id: 'virtualbox',label: 'VirtualBox VMs',  icon: 'virtualbox', badge: vboxConnected ? vboxVMs.filter(v => v.state === 'running').length || null : null, badgeType: 'ok' },
+    { id: 'settings',  label: 'Settings',         icon: 'settings' },
+  ];
+
+  const stats = {
+    total: devices.length,
+    online: devices.filter(d => d.status === 'connected').length,
+    threats,
+    quarantined: devices.filter(d => d.status === 'quarantined').length,
+    vmRunning: vboxConnected ? vboxVMs.filter(v => v.state === 'running').length : 0,
+  };
+
+  const pageProps = { devices, logs, alerts, threats, alertCt, stats, vboxVMs, vboxConnected, vboxUrl, setVboxUrl, selectedVM, setSelectedVM, uptime, threatTrend, isolateDevice, releaseDevice, reconnDevice, simAttack, simCtrl, resetAll, mockConnect, vmAction, addLog, pushAlert, showToast, dismissAlert: (id) => setAlerts(prev => prev.filter(a => a.id !== id)) };
+
+  return (
+    <div className="shell">
+      {/* Sidebar */}
+      <nav className="sidebar">
+        <div className="sb-brand">
+          <div className="sb-logo">
+            <Icon name="shield" size={20} color="#fff" />
+          </div>
+          <div className="sb-wordmark">
+            <div className="sb-name">NetGuard</div>
+            <div className="sb-sub">SOC PLATFORM</div>
+          </div>
+        </div>
+
+        <div className="sb-nav">
+          <div className="sb-label">Monitoring</div>
+          {pages.slice(0, 5).map(p => (
+            <div key={p.id} className={`nav-item ${page === p.id ? 'active' : ''}`} onClick={() => setPage(p.id)}>
+              <Icon name={p.icon} size={16} className="nav-icon" />
+              <span>{p.label}</span>
+              {p.badge ? <span className={`nav-badge ${p.badgeType === 'ok' ? 'ok' : p.badgeType === 'warn' ? 'warn' : ''}`}>{p.badge}</span> : null}
+            </div>
+          ))}
+          <div className="sb-label" style={{ marginTop: 4 }}>Infrastructure</div>
+          {pages.slice(5).map(p => (
+            <div key={p.id} className={`nav-item ${page === p.id ? 'active' : ''}`} onClick={() => setPage(p.id)}>
+              <Icon name={p.icon} size={16} className="nav-icon" />
+              <span>{p.label}</span>
+              {p.badge ? <span className={`nav-badge ${p.badgeType === 'ok' ? 'ok' : p.badgeType === 'warn' ? 'warn' : ''}`}>{p.badge}</span> : null}
+            </div>
+          ))}
+        </div>
+
+        <div className="sb-footer">
+          <div className="sb-user-avatar">AD</div>
+          <div className="sb-user-info">
+            <div className="sb-user-name">Admin</div>
+            <div className="sb-user-role">SOC Analyst</div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main */}
+      <div className="main">
+        {/* Topbar */}
+        <div className="topbar">
+          <div style={{ flex: 1 }}>
+            <div className="tb-page-title">{pages.find(p => p.id === page)?.label || 'Dashboard'}</div>
+          </div>
+
+          <div className="tb-search">
+            <span className="tb-search-icon"><Icon name="search" size={13} color="var(--muted)" /></span>
+            <input placeholder="Search devices, IPs, events…" />
+          </div>
+
+          <div className="tb-status-pill">
+            <span className="status-dot" />
+            IDS ACTIVE
+          </div>
+
+          <div className="tb-notif">
+            <Icon name="bell" size={15} color="var(--muted)" />
+            {alerts.length > 0 && <span className="tb-notif-dot" />}
+          </div>
+
+          <div className="tb-time">
+            <div className="tb-clock">{clockStr}</div>
+            <div className="tb-date-str">{dateStr}</div>
+          </div>
+        </div>
+
+        {/* Page */}
+        <div className="page-content">
+          {page === 'dashboard'  && <DashboardPage  {...pageProps} />}
+          {page === 'devices'    && <DevicesPage    {...pageProps} />}
+          {page === 'threats'    && <ThreatsPage    {...pageProps} />}
+          {page === 'topology'   && <TopologyPage   {...pageProps} />}
+          {page === 'firewall'   && <FirewallPage   {...pageProps} />}
+          {page === 'logs'       && <LogsPage       {...pageProps} />}
+          {page === 'virtualbox' && <VirtualBoxPage {...pageProps} />}
+          {page === 'settings'   && <SettingsPage   {...pageProps} />}
+        </div>
+      </div>
+
+      {/* Toasts */}
+      <div className="toast-container">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast ${t.type}`}>{t.msg}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── DASHBOARD PAGE ─────────────────────────────────────────────────────────
+function DashboardPage({ stats, devices, alerts, dismissAlert, threatTrend, logs, uptime }) {
+  const deviceHealth = [
+    { name: 'Trusted', value: devices.filter(d => d.vlan === 10).length, color: '#0F4C81' },
+    { name: 'IoT', value: devices.filter(d => d.vlan === 20).length, color: '#00ACC1' },
+    { name: 'Guest', value: devices.filter(d => d.vlan === 30).length, color: '#F59E0B' },
+  ];
+  const recentAlerts = logs.filter(l => l.level === 'crit' || l.level === 'warn').slice(0, 8);
+
+  return (
+    <div>
+      {/* Alert Bars */}
+      {alerts.slice(0, 3).map(a => (
+        <div key={a.id} className={`alert-bar ${a.type}`}>
+          <span className={`badge ${a.type === 'crit' ? 'threat' : a.type === 'warn' ? 'warn' : a.type === 'ok' ? 'online' : 'info'}`}>
+            {a.type === 'crit' ? 'CRITICAL' : a.type === 'warn' ? 'WARNING' : a.type === 'ok' ? 'RESOLVED' : 'INFO'}
+          </span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, fontWeight: 600 }}>{a.title}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{a.sub}</div>
+          </div>
+          <span style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'JetBrains Mono', flexShrink: 0 }}>{a.time}</span>
+          <button onClick={() => dismissAlert(a.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '0 4px' }}>
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+      ))}
+
+      {/* Stat Cards */}
+      <div className="grid-5" style={{ marginBottom: 16 }}>
+        <StatCard icon="devices" label="Total Devices" value={stats.total} color="blue" sub="Across all VLANs" />
+        <StatCard icon="wifi" label="Online Devices" value={stats.online} color="green" sub="Active connections" />
+        <StatCard icon="threats" label="Threats Detected" value={stats.threats} color="red" sub="IDS total detections" />
+        <StatCard icon="lock" label="Quarantined" value={stats.quarantined} color="warn" sub="iptables DROP active" />
+        <StatCard icon="server" label="VMs Running" value={stats.vmRunning} color="teal" sub="VirtualBox active" />
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid-2" style={{ marginBottom: 16 }}>
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Threat Trend</div>
+              <div className="card-subtitle">Last 12 detections timeline</div>
+            </div>
+            <span className="badge info">LIVE</span>
+          </div>
+          <SvgAreaChart data={threatTrend} height={160} />
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Device Distribution</div>
+              <div className="card-subtitle">By VLAN zone</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <SvgDonutChart data={deviceHealth} size={140} />
+            <div style={{ flex: 1 }}>
+              {deviceHealth.map(d => (
+                <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                  <div style={{ width: 10, height: 10, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, flex: 1 }}>{d.name}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'JetBrains Mono', color: d.color }}>{d.value}</span>
+                </div>
+              ))}
+              <div style={{ marginTop: 8, padding: '6px 10px', background: 'var(--bg)', borderRadius: 6, fontSize: 11, color: 'var(--muted)', fontFamily: 'JetBrains Mono' }}>
+                Uptime: {uptime}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Alerts Table */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Recent Security Events</div>
+          <span className="badge info">{recentAlerts.length} events</span>
+        </div>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Severity</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentAlerts.length === 0 ? (
+              <tr><td colSpan={3} style={{ textAlign: 'center', color: 'var(--muted)', padding: 20 }}>No security events yet</td></tr>
+            ) : recentAlerts.map((l, i) => (
+              <tr key={i}>
+                <td><span className="mono" style={{ fontSize: 11 }}>{l.ts}</span></td>
+                <td><span className={`le-lv ${l.level}`}>{l.level === 'crit' ? 'CRIT' : l.level === 'warn' ? 'WARN' : 'INFO'}</span></td>
+                <td style={{ fontSize: 11 }}>{l.msg}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value, color, sub }) {
+  return (
+    <div className={`stat-card ${color}`}>
+      <div className={`stat-icon ${color}`}>
+        <Icon name={icon} size={20} color={`var(--${color === 'green' ? 'success' : color === 'red' ? 'danger' : color === 'warn' ? 'warning' : color === 'teal' ? 'accent' : 'primary'})`} />
+      </div>
+      <div className="stat-body">
+        <div className="stat-label">{label}</div>
+        <div className={`stat-value ${color}`}>{value}</div>
+        <div className="stat-sub">{sub}</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── DEVICES PAGE ────────────────────────────────────────────────────────────
+function DevicesPage({ devices, isolateDevice, releaseDevice, reconnDevice }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(null);
+  const filtered = devices.filter(d =>
+    !search || d.name.toLowerCase().includes(search.toLowerCase()) ||
+    d.ip.includes(search) || d.vname.toLowerCase().includes(search.toLowerCase())
+  );
+  const sel = devices.find(d => d.ip === selected);
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Devices</h2>
+          <p>{devices.length} devices registered — {devices.filter(d => d.status === 'connected').length} online</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="badge vlan10">VLAN10: {devices.filter(d=>d.vlan===10).length}</span>
+          <span className="badge vlan20">VLAN20: {devices.filter(d=>d.vlan===20).length}</span>
+          <span className="badge vlan30">VLAN30: {devices.filter(d=>d.vlan===30).length}</span>
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        <div>
+          <div className="search-box">
+            <Icon name="search" size={14} color="var(--muted)" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, IP, VLAN…" />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {filtered.map(d => {
+              const sc = Math.round(d.score);
+              const bc = sc > 60 ? VLAN_COLORS[d.vlan] : sc > 30 ? '#F59E0B' : '#DC2626';
+              const cls = d.status === 'quarantined' ? 'quarantined-card' : d.alert && d.status !== 'quarantined' ? 'threat-card' : d.status === 'disconnected' ? 'offline-card' : '';
+              return (
+                <div key={d.ip} className={`device-card ${cls} ${selected === d.ip ? 'selected' : ''}`} onClick={() => setSelected(selected === d.ip ? null : d.ip)}>
+                  <div className="dc-header">
+                    <DeviceIcon type={d.icon} color={d.status === 'quarantined' ? '#DC2626' : d.alert ? '#F59E0B' : VLAN_COLORS[d.vlan]} size={40} />
+                    <div className="dc-info">
+                      <div className="dc-name">{d.name}</div>
+                      <div className="dc-ip">{d.ip}</div>
+                    </div>
+                    <span className={`badge ${d.vlan === 10 ? 'vlan10' : d.vlan === 20 ? 'vlan20' : 'vlan30'}`}>V{d.vlan}</span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <div className="trust-bar-wrap" style={{ flex: 1 }}>
+                      <div className="trust-bar" style={{ width: `${sc}%`, background: bc }} />
+                    </div>
+                    <span style={{ fontSize: 11, fontFamily: 'JetBrains Mono', color: bc, minWidth: 40, textAlign: 'right' }}>{sc}/100</span>
+                  </div>
+
+                  <div className="dc-footer">
+                    <span className={`badge ${d.status === 'quarantined' ? 'quarantined' : d.status === 'disconnected' ? 'offline' : d.alert ? 'threat' : 'online'}`}>
+                      {d.status === 'quarantined' ? '⬡ QUARANTINED' : d.status === 'disconnected' ? 'OFFLINE' : d.alert ? '⚠ THREAT' : '● ONLINE'}
+                    </span>
+                    {d.vmName && <span className="badge info">VM</span>}
+                    <div onClick={e => e.stopPropagation()}>
+                      {d.status === 'quarantined'
+                        ? <button className="btn btn-success btn-sm" onClick={() => releaseDevice(d.ip)}>Release</button>
+                        : d.status === 'connected'
+                        ? <button className="btn btn-danger btn-sm" onClick={() => isolateDevice(d.ip)}>Isolate</button>
+                        : <button className="btn btn-secondary btn-sm" onClick={() => reconnDevice(d.ip)}>Reconnect</button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Device Detail */}
+        <div>
+          {sel ? (
+            <div className="card" style={{ position: 'sticky', top: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid var(--border)' }}>
+                <DeviceIcon type={sel.icon} color={sel.status === 'quarantined' ? '#DC2626' : VLAN_COLORS[sel.vlan]} size={52} />
+                <div>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>{sel.name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'JetBrains Mono', marginTop: 3 }}>{sel.ip} · {sel.mac}</div>
+                  <span className={`badge ${sel.status === 'quarantined' ? 'quarantined' : sel.status === 'disconnected' ? 'offline' : sel.alert ? 'threat' : 'online'}`} style={{ marginTop: 6 }}>
+                    {sel.status.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                {[
+                  ['MAC Address', sel.mac],
+                  ['VLAN Zone', `VLAN ${sel.vlan} — ${sel.vname}`],
+                  ['Trust Score', `${Math.round(sel.score)}/100`],
+                  ['Initial Trust', `${sel.initial}/100`],
+                  ['Zone Access', sel.access],
+                  ['VM Attached', sel.vmName || 'None'],
+                ].map(([label, val]) => (
+                  <div key={label} style={{ background: 'var(--bg)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--muted)', marginBottom: 4, fontWeight: 600 }}>{label}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, fontFamily: 'JetBrains Mono' }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 240, color: 'var(--muted)', gap: 10 }}>
+              <Icon name="eye" size={32} color="var(--border)" />
+              <span style={{ fontSize: 13 }}>Select a device to view details</span>
+            </div>
+          )}
+
+          {/* VLAN Summary */}
+          <div className="card" style={{ marginTop: 16 }}>
+            <div className="card-title" style={{ marginBottom: 14 }}>VLAN Zone Summary</div>
+            <div className="grid-3" style={{ gap: 10 }}>
+              {[10, 20, 30].map(vlan => {
+                const devs = devices.filter(d => d.vlan === vlan);
+                const online = devs.filter(d => d.status === 'connected').length;
+                const color = VLAN_COLORS[vlan];
+                return (
+                  <div key={vlan} style={{ padding: '12px', background: 'var(--bg)', borderRadius: 10, border: `1px solid ${color}30`, textAlign: 'center' }}>
+                    <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'JetBrains Mono', color }}>{online}/{devs.length}</div>
+                    <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 2, fontWeight: 600 }}>{VLAN_NAMES[vlan]}</div>
+                    <div style={{ fontSize: 9, color: 'var(--muted)', fontFamily: 'JetBrains Mono', marginTop: 4 }}>VLAN {vlan}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── THREATS PAGE ────────────────────────────────────────────────────────────
+function ThreatsPage({ simAttack, simCtrl, resetAll, devices, threats, alerts, logs, threatTrend }) {
+  const kali = devices.find(d => d.name === 'Kali Linux');
+  const threatLogs = logs.filter(l => l.level === 'crit' || l.level === 'warn').slice(0, 20);
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Threat Monitor</h2>
+          <p>IDS attack simulation & live detections</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <span className="badge threat">{threats} threats</span>
+          <span className="badge info">DEMO MODE</span>
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: 16, alignItems: 'start' }}>
+        {/* Attack Simulator */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">Attack Simulator</div>
+            <span className="badge warn">Kali Linux: {kali ? Math.round(kali.score) + '/100' : 'N/A'}</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button className="atk-btn red" onClick={() => simAttack('portscan')}>
+                <div className="atk-label">⟳ Port Scan</div>
+                <div className="atk-sub">nmap -sS · −40 trust</div>
+              </button>
+              <button className="atk-btn red" onClick={() => simAttack('synflood')}>
+                <div className="atk-label">≋ SYN Flood</div>
+                <div className="atk-sub">hping3 · −35 trust</div>
+              </button>
+              <button className="atk-btn warn" onClick={() => simAttack('arp')}>
+                <div className="atk-label">⇄ ARP Spoof</div>
+                <div className="atk-sub">arpspoof · −60 trust</div>
+              </button>
+              <button className="atk-btn warn" onClick={() => simAttack('lateral')}>
+                <div className="atk-label">→ Lateral Move</div>
+                <div className="atk-sub">VLAN30→10 · −12</div>
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button className="atk-btn blue" onClick={() => simCtrl('connect')}>
+                <div className="atk-label">+ Add Device</div>
+                <div className="atk-sub">new IoT joins</div>
+              </button>
+              <button className="atk-btn blue" onClick={() => simCtrl('disconnect')}>
+                <div className="atk-label">— Disconnect</div>
+                <div className="atk-sub">take offline</div>
+              </button>
+            </div>
+            <button className="atk-btn green" onClick={() => simCtrl('release')} style={{ width: '100%' }}>
+              <div className="atk-label">◎ Release Quarantine</div>
+              <div className="atk-sub">trust reset 30/100 · iptables rule removed</div>
+            </button>
+            <button className="atk-btn gray" onClick={resetAll} style={{ width: '100%' }}>
+              <div className="atk-label">↺ Reset All</div>
+              <div className="atk-sub">restore initial state</div>
+            </button>
+          </div>
+
+          {/* Kali status */}
+          {kali && (
+            <div style={{ background: 'var(--bg)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>Kali Linux — Attack Source</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <DeviceIcon type="kali" size={32} />
+                <div style={{ flex: 1 }}>
+                  <div className="trust-bar-wrap"><div className="trust-bar" style={{ width: `${Math.round(kali.score)}%`, background: Math.round(kali.score) > 30 ? '#F59E0B' : '#DC2626' }} /></div>
+                  <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 3, fontFamily: 'JetBrains Mono' }}>{kali.ip} · Trust: {Math.round(kali.score)}/100</div>
+                </div>
+                <span className={`badge ${kali.status === 'quarantined' ? 'quarantined' : kali.alert ? 'threat' : 'online'}`}>{kali.status.toUpperCase()}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Threat Trend */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">Threat Trend</div>
+            <span className="badge info">LIVE</span>
+          </div>
+          <SvgAreaChart data={threatTrend} height={200} />
+        </div>
+      </div>
+
+      {/* Live Threat Alerts */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Live Threat Detections</div>
+          <span className="badge threat">{threatLogs.length} events</span>
+        </div>
+        <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+          {threatLogs.length === 0 ? (
+            <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 32, fontSize: 13 }}>No threats detected — run an attack simulation</div>
+          ) : (
+            <table className="data-table">
+              <thead><tr><th>Time</th><th>Level</th><th>Event</th></tr></thead>
+              <tbody>
+                {threatLogs.map((l, i) => (
+                  <tr key={i}>
+                    <td><span className="mono" style={{ fontSize: 11 }}>{l.ts}</span></td>
+                    <td><span className={`le-lv ${l.level}`}>{l.level === 'crit' ? 'CRIT' : 'WARN'}</span></td>
+                    <td style={{ fontSize: 11 }}>{l.msg}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── TOPOLOGY PAGE ───────────────────────────────────────────────────────────
+function TopologyPage({ devices, vboxConnected }) {
+  const W = 720, H = 300;
+  const zones = [
+    { id: 10, label: 'VLAN 10 — Trusted',  x: 120, y: 160, color: '#0F4C81', devs: devices.filter(d => d.vlan === 10) },
+    { id: 20, label: 'VLAN 20 — IoT',      x: 360, y: 175, color: '#00ACC1', devs: devices.filter(d => d.vlan === 20) },
+    { id: 30, label: 'VLAN 30 — Guest',    x: 600, y: 160, color: '#F59E0B', devs: devices.filter(d => d.vlan === 30) },
+  ];
+  const cx = 360, cy = 36;
+
+  let paths = `<defs>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 2L8 5L2 8" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>`;
+
+  // Controller box
+  paths += `<rect x="${cx - 80}" y="${cy - 16}" width="160" height="34" rx="8" fill="rgba(15,76,129,0.08)" stroke="rgba(15,76,129,0.3)" stroke-width="1.5"/>`;
+  paths += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="11" fill="#0F4C81" font-weight="700" font-family="DM Sans,sans-serif">Ubuntu Controller</text>`;
+  paths += `<text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="9" fill="#64748B" font-family="JetBrains Mono,monospace">IDS · iptables · Flask :5000</text>`;
+
+  zones.forEach(z => {
+    const hasQ = z.devs.some(d => d.status === 'quarantined');
+    const hasA = z.devs.some(d => d.alert);
+    const zc = hasQ ? '#DC2626' : hasA ? '#F59E0B' : z.color;
+    const dash = z.id === 30 ? 'stroke-dasharray="6 3"' : '';
+    const alpha = hasQ || hasA ? '0.4' : '0.2';
+
+    // Connector line
+    paths += `<line x1="${cx}" y1="${cy + 18}" x2="${z.x}" y2="${z.y - 60}" stroke="${zc}" stroke-width="1" opacity="${alpha}" ${dash} marker-end="url(#arr)"/>`;
+
+    // Zone box
+    paths += `<rect x="${z.x - 75}" y="${z.y - 60}" width="150" height="130" rx="10" fill="${z.color}06" stroke="${zc}" stroke-width="${hasQ || hasA ? 1.5 : 0.8}" ${dash}/>`;
+    paths += `<text x="${z.x}" y="${z.y - 41}" text-anchor="middle" font-size="10" fill="${z.color}" font-weight="700" font-family="DM Sans,sans-serif">${z.label}</text>`;
+    paths += `<text x="${z.x}" y="${z.y - 26}" text-anchor="middle" font-size="8" fill="${z.color}" opacity="0.5" font-family="JetBrains Mono,monospace">192.168.${z.id}.0/24</text>`;
+
+    z.devs.slice(0, 3).forEach((d, i) => {
+      const n = Math.min(z.devs.length, 3);
+      const dx = n === 1 ? z.x : n === 2 ? z.x + (i === 0 ? -28 : 28) : z.x + (i - 1) * 38;
+      const dy = z.y + 8 + (n > 2 && i === 2 ? 28 : 0);
+      const dc = d.status === 'quarantined' ? '#DC2626' : d.alert ? '#F59E0B' : z.color;
+      const sw = d.alert || d.status === 'quarantined' ? 2.5 : 1;
+      paths += `<circle cx="${dx}" cy="${dy}" r="13" fill="${dc}15" stroke="${dc}" stroke-width="${sw}"/>`;
+      if (d.status === 'quarantined') paths += `<text x="${dx}" y="${dy + 5}" text-anchor="middle" font-size="10" fill="${dc}" font-weight="800" font-family="monospace">Q</text>`;
+      else if (d.status === 'disconnected') paths += `<line x1="${dx - 8}" y1="${dy - 8}" x2="${dx + 8}" y2="${dy + 8}" stroke="#94A3B8" stroke-width="1.5"/>`;
+      else paths += `<text x="${dx}" y="${dy + 4}" text-anchor="middle" font-size="7" fill="${dc}" font-weight="700" font-family="JetBrains Mono,monospace">${d.name.split(' ')[0].substring(0, 4).toUpperCase()}</text>`;
+      paths += `<text x="${dx}" y="${dy + 28}" text-anchor="middle" font-size="8" fill="${dc}" opacity="0.8" font-family="DM Sans,sans-serif">${d.name.split(' ')[0]}</text>`;
+      if (d.vmName) paths += `<circle cx="${dx + 10}" cy="${dy - 10}" r="5" fill="#7C3AED" stroke="white" stroke-width="1"/>`;
+    });
+    if (hasQ) {
+      paths += `<rect x="${z.x - 50}" y="${z.y + 64}" width="100" height="16" rx="4" fill="#DC262614" stroke="#DC2626" stroke-width="1" stroke-dasharray="4 2"/>`;
+      paths += `<text x="${z.x}" y="${z.y + 76}" text-anchor="middle" font-size="8" fill="#DC2626" font-weight="700" font-family="JetBrains Mono,monospace">QUARANTINED</text>`;
+    }
+  });
+
+  paths += `<text x="10" y="${H - 8}" font-size="9" fill="#94A3B8" font-family="JetBrains Mono,monospace">iptables FORWARD DROP default — cross-VLAN lateral movement blocked</text>`;
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Network Topology</h2>
+          <p>Live VLAN map with device states and zone policies</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <span className="badge online">3 ZONES ACTIVE</span>
+          <span className={`badge ${vboxConnected ? 'online' : 'offline'}`}>{vboxConnected ? 'VBOX LIVE' : 'VBOX OFFLINE'}</span>
+        </div>
+      </div>
+
+      <div className="topo-wrap" style={{ marginBottom: 16 }}>
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 12, fontWeight: 600 }}>Live Network Map</span>
+          <span style={{ fontSize: 11, color: 'var(--muted)' }}>Hover devices to inspect</span>
+        </div>
+        <div style={{ background: 'linear-gradient(135deg, #F8FAFC 0%, #F0F4F8 100%)', padding: 12 }}>
+          <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: H, display: 'block' }} dangerouslySetInnerHTML={{ __html: paths }} />
+        </div>
+      </div>
+
+      {/* Zone Cards */}
+      <div className="grid-3">
+        {[10, 20, 30].map(vlan => {
+          const devs = devices.filter(d => d.vlan === vlan);
+          const color = VLAN_COLORS[vlan];
+          return (
+            <div key={vlan} className="card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <div style={{ width: 12, height: 12, borderRadius: 3, background: color }} />
+                <span style={{ fontSize: 12, fontWeight: 700 }}>VLAN {vlan} — {VLAN_NAMES[vlan]}</span>
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'JetBrains Mono', marginBottom: 10 }}>192.168.{vlan}.0/24</div>
+              {devs.map(d => (
+                <div key={d.ip} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                  <DeviceIcon type={d.icon} size={24} color={color} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</div>
+                    <div style={{ fontSize: 9, color: 'var(--muted)', fontFamily: 'JetBrains Mono' }}>{d.ip}</div>
+                  </div>
+                  <span className={`badge ${d.status === 'quarantined' ? 'quarantined' : d.status === 'disconnected' ? 'offline' : d.alert ? 'threat' : 'online'}`} style={{ fontSize: 8 }}>
+                    {d.status === 'quarantined' ? 'Q' : d.status === 'disconnected' ? 'OFF' : d.alert ? '⚠' : '●'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── FIREWALL PAGE ───────────────────────────────────────────────────────────
+function FirewallPage({ devices }) {
+  const rules = [
+    { action: 'DENY',  src: 'IoT Zone (VLAN 20)',    dst: 'Trusted Zone (VLAN 10)', proto: 'ALL',       reason: 'Lateral movement blocked' },
+    { action: 'DENY',  src: 'Guest Zone (VLAN 30)',   dst: 'Trusted Zone (VLAN 10)', proto: 'ALL',       reason: 'Attacker isolation' },
+    { action: 'DENY',  src: 'Guest Zone (VLAN 30)',   dst: 'IoT Zone (VLAN 20)',     proto: 'ALL',       reason: 'No pivot path' },
+    { action: 'ALLOW', src: 'Trusted Zone (VLAN 10)', dst: 'Any',                    proto: 'ALL',       reason: 'Admin full access' },
+    { action: 'HTTP',  src: 'IoT / Guest',            dst: 'Internet via NAT',        proto: 'TCP 80/443', reason: 'No LAN reach' },
+    { action: 'DROP',  src: 'Quarantined Devices',   dst: 'All traffic',             proto: 'ALL',       reason: 'trust=0, iptables DROP active' },
+  ];
+
+  const quarantined = devices.filter(d => d.status === 'quarantined');
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Firewall Rules</h2>
+          <p>iptables ACL policy — inter-VLAN traffic control</p>
+        </div>
+        <span className="badge threat">ENFORCED</span>
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: 16, alignItems: 'start' }}>
+        <div className="card" style={{ gridColumn: '1 / -1' }}>
+          <div className="card-header" style={{ marginBottom: 14 }}>
+            <div className="card-title">ACL Rule Set — iptables FORWARD Chain</div>
+            <span className="badge info">{rules.length} rules</span>
+          </div>
+          <table className="fw-table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Protocol</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rules.map((r, i) => (
+                <tr key={i}>
+                  <td>
+                    <span className={`badge ${r.action === 'ALLOW' ? 'allow' : r.action === 'DENY' ? 'deny' : r.action === 'DROP' ? 'drop' : 'http'}`}>
+                      {r.action}
+                    </span>
+                  </td>
+                  <td style={{ fontSize: 12 }}>{r.src}</td>
+                  <td style={{ fontSize: 12 }}>{r.dst}</td>
+                  <td><span style={{ fontSize: 11, fontFamily: 'JetBrains Mono', color: 'var(--muted)' }}>{r.proto}</span></td>
+                  <td style={{ fontSize: 11, color: 'var(--muted)' }}>{r.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        {/* Zone Traffic Policy */}
+        <div className="card">
+          <div className="card-title" style={{ marginBottom: 14 }}>Zone Traffic Policy</div>
+          {[
+            { from: 'VLAN 10 (Trusted)', to: 'Any zone', policy: 'ALLOW', color: 'var(--success)' },
+            { from: 'VLAN 20 (IoT)', to: 'Internet only', policy: 'NAT', color: 'var(--warning)' },
+            { from: 'VLAN 30 (Guest)', to: 'Internet only', policy: 'NAT', color: 'var(--warning)' },
+            { from: 'Quarantined', to: 'All traffic', policy: 'DROP', color: 'var(--danger)' },
+          ].map((row, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 12, fontWeight: 500 }}>{row.from}</div>
+                <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>→ {row.to}</div>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, color: row.color, fontFamily: 'JetBrains Mono' }}>{row.policy}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Quarantine Status */}
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <div className="card-title">Active Quarantine Rules</div>
+            <span className="badge quarantined">{quarantined.length}</span>
+          </div>
+          {quarantined.length === 0 ? (
+            <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 24, fontSize: 12 }}>
+              <div style={{ fontSize: 28, marginBottom: 8 }}>✓</div>
+              No devices currently quarantined
+            </div>
+          ) : quarantined.map(d => (
+            <div key={d.ip} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'var(--danger-light)', borderRadius: 8, border: '1px solid rgba(220,38,38,0.2)', marginBottom: 6 }}>
+              <DeviceIcon type={d.icon} size={30} color="#DC2626" />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--danger)' }}>{d.name}</div>
+                <div style={{ fontSize: 10, fontFamily: 'JetBrains Mono', color: 'var(--danger)', opacity: 0.7 }}>{d.ip} — iptables DROP</div>
+              </div>
+            </div>
+          ))}
+
+          <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--bg)', borderRadius: 8, border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 }}>Default Policy</div>
+            <div style={{ fontSize: 12, fontFamily: 'JetBrains Mono', color: 'var(--danger)', fontWeight: 600 }}>iptables -P FORWARD DROP</div>
+            <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>All inter-VLAN traffic denied unless explicitly allowed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── LOGS PAGE ───────────────────────────────────────────────────────────────
+function LogsPage({ logs }) {
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const filtered = logs.filter(l => {
+    if (filter !== 'all' && l.level !== filter) return false;
+    if (search && !l.msg.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Event Logs</h2>
+          <p>{logs.length} total events — real-time IDS output</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <span className="badge threat">{logs.filter(l => l.level === 'crit').length} CRIT</span>
+          <span className="badge warn">{logs.filter(l => l.level === 'warn').length} WARN</span>
+          <span className="badge online">{logs.filter(l => l.level === 'ok').length} OK</span>
+        </div>
+      </div>
+
+      <div className="card">
+        {/* Filters */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          <div className="search-box" style={{ flex: 1, minWidth: 200, marginBottom: 0 }}>
+            <Icon name="search" size={14} color="var(--muted)" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search log messages…" />
+          </div>
+          {['all', 'crit', 'warn', 'ok', 'info', 'dim'].map(f => (
+            <button key={f} className={`btn ${filter === f ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => setFilter(f)}>
+              {f === 'all' ? 'All' : f.toUpperCase()}
+            </button>
+          ))}
+        </div>
+
+        {/* Log Entries */}
+        <div style={{ maxHeight: 500, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
+          {filtered.length === 0 ? (
+            <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 32, fontSize: 13 }}>No events match your filter</div>
+          ) : filtered.map((l, i) => (
+            <div key={i} className="log-entry">
+              <span className="le-ts">{l.ts}</span>
+              <span className={`le-lv ${l.level}`}>{l.level === 'crit' ? 'CRIT' : l.level === 'warn' ? 'WARN' : l.level === 'ok' ? 'OK' : l.level === 'info' ? 'INFO' : 'SYS'}</span>
+              <span className="le-msg">{l.msg}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 8, fontSize: 11, color: 'var(--muted)' }}>Showing {filtered.length} of {logs.length} events</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── VIRTUALBOX PAGE ─────────────────────────────────────────────────────────
+function VirtualBoxPage({ vboxVMs, vboxConnected, vboxUrl, setVboxUrl, selectedVM, setSelectedVM, mockConnect, vmAction }) {
+  const sel = vboxVMs.find(v => v.name === selectedVM);
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>VirtualBox VMs</h2>
+          <p>Manage and monitor virtual machines via REST API</p>
+        </div>
+        <span className={`badge ${vboxConnected ? 'online' : 'offline'}`}>
+          {vboxConnected ? `CONNECTED · ${vboxVMs.length} VMs` : 'NOT CONNECTED'}
+        </span>
+      </div>
+
+      {/* Connection Panel */}
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-header" style={{ marginBottom: 12 }}>
+          <div className="card-title">VirtualBox API Connection</div>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>API Endpoint URL</div>
+            <input className="inp" value={vboxUrl} onChange={e => setVboxUrl(e.target.value)} placeholder="http://192.168.1.1:18083" />
+          </div>
+          <button className="btn btn-primary" onClick={mockConnect} disabled={vboxConnected}>
+            <Icon name="link" size={14} />
+            {vboxConnected ? 'Connected' : 'Connect'}
+          </button>
+          {vboxConnected && (
+            <button className="btn btn-secondary" onClick={() => {}}>
+              <Icon name="refresh" size={14} />
+              Refresh
+            </button>
+          )}
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 8, fontFamily: 'JetBrains Mono' }}>
+          Start API: <span style={{ color: 'var(--secondary)' }}>vboxwebsrv --port 18083</span> · Dashboard syncs VM states every 5s
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        {/* VM List */}
+        <div className="card">
+          <div className="card-header" style={{ marginBottom: 14 }}>
+            <div className="card-title">Virtual Machines</div>
+            <span className="badge info">{vboxVMs.length} VMs</span>
+          </div>
+
+          {!vboxConnected ? (
+            <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 40 }}>
+              <div style={{ fontSize: 36, marginBottom: 12 }}>🖥️</div>
+              <div style={{ fontSize: 13, fontWeight: 500 }}>Connect VirtualBox API</div>
+              <div style={{ fontSize: 11, marginTop: 4 }}>Enter the API URL above to see running VMs</div>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
+                {vboxVMs.map(vm => (
+                  <div key={vm.id} className={`vm-row ${selectedVM === vm.name ? 'selected' : ''}`} onClick={() => setSelectedVM(selectedVM === vm.name ? null : vm.name)}>
+                    <div className={`vm-state-dot ${vm.state}`} />
+                    <div style={{ flex: 1 }}>
+                      <div className="vm-name">{vm.name}</div>
+                      <div style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'JetBrains Mono' }}>{vm.osType || 'OS Unknown'}</div>
+                    </div>
+                    <span className={`badge ${vm.state === 'running' ? 'running' : vm.state === 'saved' ? 'saved' : 'stopped'}`}>
+                      {vm.state.toUpperCase()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-success" style={{ flex: 1 }} onClick={() => vmAction('start')} disabled={!selectedVM || (sel && sel.state === 'running')}>
+                  <Icon name="play" size={13} /> Start
+                </button>
+                <button className="btn btn-danger" style={{ flex: 1 }} onClick={() => vmAction('stop')} disabled={!selectedVM || (sel && sel.state !== 'running')}>
+                  <Icon name="stop" size={13} /> Stop
+                </button>
+                <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => vmAction('snapshot')} disabled={!selectedVM}>
+                  <Icon name="camera" size={13} /> Snap
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* VM Detail */}
+        <div>
+          {sel ? (
+            <div className="card">
+              <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>{sel.name}</div>
+                <span className={`badge ${sel.state === 'running' ? 'running' : sel.state === 'saved' ? 'saved' : 'stopped'}`} style={{ marginTop: 6 }}>
+                  {sel.state.toUpperCase()}
+                </span>
+              </div>
+              <div className="grid-2" style={{ gap: 10 }}>
+                {[
+                  ['VM ID', sel.id],
+                  ['State', sel.state.toUpperCase()],
+                  ['OS Type', sel.osType || 'Unknown'],
+                  ['Memory', sel.memory ? `${sel.memory} MB` : 'N/A'],
+                ].map(([label, val]) => (
+                  <div key={label} style={{ background: 'var(--bg)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--muted)', marginBottom: 4, fontWeight: 600 }}>{label}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, fontFamily: 'JetBrains Mono' }}>{val}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : vboxConnected ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 180, color: 'var(--muted)' }}>
+              <Icon name="server" size={32} color="var(--border)" />
+              <div style={{ fontSize: 13, marginTop: 10 }}>Select a VM to view details</div>
+            </div>
+          ) : null}
+
+          {/* VM Stats */}
+          {vboxConnected && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <div className="card-title" style={{ marginBottom: 14 }}>VM Summary</div>
+              <div className="grid-3" style={{ gap: 10 }}>
+                <div style={{ textAlign: 'center', padding: '12px', background: 'var(--success-light)', borderRadius: 10, border: '1px solid rgba(22,163,74,0.2)' }}>
+                  <div style={{ fontSize: 24, fontWeight: 700, fontFamily: 'JetBrains Mono', color: 'var(--success)' }}>{vboxVMs.filter(v => v.state === 'running').length}</div>
+                  <div style={{ fontSize: 10, color: 'var(--success)', fontWeight: 600 }}>RUNNING</div>
+                </div>
+                <div style={{ textAlign: 'center', padding: '12px', background: 'var(--bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 24, fontWeight: 700, fontFamily: 'JetBrains Mono', color: 'var(--muted)' }}>{vboxVMs.filter(v => v.state === 'stopped').length}</div>
+                  <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>STOPPED</div>
+                </div>
+                <div style={{ textAlign: 'center', padding: '12px', background: 'var(--secondary-light)', borderRadius: 10, border: '1px solid rgba(25,118,210,0.2)' }}>
+                  <div style={{ fontSize: 24, fontWeight: 700, fontFamily: 'JetBrains Mono', color: 'var(--secondary)' }}>{vboxVMs.filter(v => v.state === 'saved').length}</div>
+                  <div style={{ fontSize: 10, color: 'var(--secondary)', fontWeight: 600 }}>SAVED</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── SETTINGS PAGE ────────────────────────────────────────────────────────────
+function SettingsPage({ showToast }) {
+  const [settings, setSettings] = useState({
+    autoQuarantine: true,
+    idsAlerts: true,
+    vboxSync: false,
+    darkMode: false,
+    emailAlerts: false,
+    logRetention: '200',
+    pollInterval: '5',
+  });
+
+  const toggle = (key) => setSettings(p => ({ ...p, [key]: !p[key] }));
+
+  return (
+    <div>
+      <div className="section-hdr" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Settings</h2>
+          <p>System configuration and monitoring preferences</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => showToast('Settings saved', 'ok')}>
+          Save Changes
+        </button>
+      </div>
+
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        <div>
+          <div className="card" style={{ marginBottom: 14 }}>
+            <div className="settings-title">Security & IDS</div>
+            {[
+              { key: 'autoQuarantine', label: 'Auto-Quarantine', desc: 'Automatically isolate devices when trust score hits 0' },
+              { key: 'idsAlerts', label: 'IDS Alerts', desc: 'Push alerts on detection of malicious traffic patterns' },
+            ].map(s => (
+              <div key={s.key} className="settings-row">
+                <div>
+                  <div className="settings-label">{s.label}</div>
+                  <div className="settings-desc">{s.desc}</div>
+                </div>
+                <div className={`toggle ${settings[s.key] ? 'on' : 'off'}`} onClick={() => toggle(s.key)}>
+                  <div className="toggle-knob" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="card">
+            <div className="settings-title">Notifications</div>
+            {[
+              { key: 'emailAlerts', label: 'Email Alerts', desc: 'Send critical alerts via email (requires SMTP config)' },
+            ].map(s => (
+              <div key={s.key} className="settings-row">
+                <div>
+                  <div className="settings-label">{s.label}</div>
+                  <div className="settings-desc">{s.desc}</div>
+                </div>
+                <div className={`toggle ${settings[s.key] ? 'on' : 'off'}`} onClick={() => toggle(s.key)}>
+                  <div className="toggle-knob" />
+                </div>
+              </div>
+            ))}
+            <div className="settings-row">
+              <div>
+                <div className="settings-label">Log Retention</div>
+                <div className="settings-desc">Maximum number of log entries to keep in memory</div>
+              </div>
+              <select value={settings.logRetention} onChange={e => setSettings(p => ({ ...p, logRetention: e.target.value }))} className="inp" style={{ width: 90 }}>
+                <option>100</option><option>200</option><option>500</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="card" style={{ marginBottom: 14 }}>
+            <div className="settings-title">VirtualBox Integration</div>
+            {[
+              { key: 'vboxSync', label: 'Auto VM Sync', desc: 'Sync device status when VM state changes' },
+            ].map(s => (
+              <div key={s.key} className="settings-row">
+                <div>
+                  <div className="settings-label">{s.label}</div>
+                  <div className="settings-desc">{s.desc}</div>
+                </div>
+                <div className={`toggle ${settings[s.key] ? 'on' : 'off'}`} onClick={() => toggle(s.key)}>
+                  <div className="toggle-knob" />
+                </div>
+              </div>
+            ))}
+            <div className="settings-row">
+              <div>
+                <div className="settings-label">Poll Interval</div>
+                <div className="settings-desc">VirtualBox API polling interval (seconds)</div>
+              </div>
+              <select value={settings.pollInterval} onChange={e => setSettings(p => ({ ...p, pollInterval: e.target.value }))} className="inp" style={{ width: 90 }}>
+                <option>5</option><option>10</option><option>30</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="settings-title">System Information</div>
+            {[
+              ['Platform', 'NetGuard SOC v2.0'],
+              ['IDS Engine', 'Packet Sniffer — VLAN 10/20/30'],
+              ['Firewall', 'iptables FORWARD DROP default'],
+              ['DHCP', 'dnsmasq — 3 VLANs'],
+              ['API', 'Flask :5000'],
+              ['Trust Recovery', '+0.5 / 3 seconds per device'],
+            ].map(([label, val]) => (
+              <div key={label} className="settings-row">
+                <div className="settings-label" style={{ fontSize: 12, color: 'var(--muted)' }}>{label}</div>
+                <div style={{ fontSize: 12, fontFamily: 'JetBrains Mono', color: 'var(--text)', fontWeight: 500 }}>{val}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
